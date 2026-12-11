@@ -50,6 +50,9 @@ let update = null;
 let hour = 0;
 let minute = 0;
 
+let whenDate = null;
+let whenMonth = null;
+
 // Статистика
 let period = WEEK;
 let currentDate = new Date();
@@ -210,10 +213,10 @@ const getAge = birthdate => {
     const M = Math.floor(birthdate / 10000) % 100;
     const Y = birthdate % 10000;
     const now = new Date();
-    const m = now.getMonth() - M;
+    const m = now.getMonth() + 1 - M;
     const d = now.getDate() - D;
     const y = now.getFullYear() - Y;
-    const age = y - (m < 0 || (m === 0 && d <= 0));
+    const age = y - (m < 0 || (m === 0 && d < 0));
     return Math.min(100, Math.max(0, age));
 };
 
@@ -768,6 +771,11 @@ approveAction.onclick = e => {
         records.push(record);
     }
 
+    date = new Date(record.pooped);
+    date.setHours(12, 0, 0, 0);
+    calendarDate = new Date(date);
+    calendarDate.setDate(1);
+
     saveRecord();
     renderChosenRecords();
     calendarPages = {};
@@ -821,6 +829,7 @@ const closeTagEditor = () => {
 };
 
 const applyTagEditor = () => {
+    record.tags = [...tagButtons.querySelectorAll('.selected')].map(b => b.innerText);
     tags = [...tagActions.children].map(el => el.innerText);
     saveTags();
     tagButtons.innerHTML = getTagButtonsHtml();
@@ -863,7 +872,7 @@ const MINUTE_LABELS = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45
 const HOUR_LABELS_AM = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
 const HOUR_LABELS_PM = ['12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23'];
 
-const setDay = () => dayButton.innerText = `${date.getDate()} ${S.mons[date.getMonth()]}`;
+const setDay = () => dayButton.innerText = `${whenDate.getDate()} ${S.mons[whenDate.getMonth()]}`;
 const setHour = () => hourButton.innerText = String(hour).padStart(2, '0');
 const setMinute = () => minuteButton.innerText = String(minute).padStart(2, '0');
 
@@ -941,18 +950,18 @@ const toDay = () => {
     minuteButton.classList.remove('selected');
     add = addMonth;
     update = null;
-    calendarDate = new Date(date);
-    calendarDate.setDate(1);
+    whenMonth = new Date(whenDate);
+    whenMonth.setDate(1);
     renderWhenCalendar();
 };
 
 const renderWhenCalendar = () => {
-    const y = calendarDate.getFullYear();
-    const m = calendarDate.getMonth();
+    const y = whenMonth.getFullYear();
+    const m = whenMonth.getMonth();
     const first = (new Date(y, m, 1).getDay() + 6) % 7;
     const last = new Date(y, m + 1, 0).getDate();
     const t = getDate(new Date());
-    const s = getDate(date);
+    const s = getDate(whenDate);
 
     const getDayType = n => {
         const d = getDate(new Date(y, m, n));
@@ -971,7 +980,7 @@ const renderWhenCalendar = () => {
 const openWhenPicker = to => {
     handleChange();
 
-    date = new Date(record.pooped);
+    whenDate = new Date(record.pooped);
     hour = record.pooped.getHours();
     minute = record.pooped.getMinutes();
 
@@ -991,7 +1000,7 @@ const closeWhenPicker = () => {
 };
 
 const applyWhenPicker = () => {
-    record.pooped = new Date(date);
+    record.pooped = new Date(whenDate);
     record.pooped.setHours(hour, minute);
     poopedDate.innerText = getDateText(record.pooped);
     poopedTime.innerText = getTimeText(record.pooped);
@@ -1011,9 +1020,9 @@ const addHour = d => {
 };
 
 const addMonth = d => {
-    const m = calendarDate.getMonth();
-    calendarDate.setFullYear(calendarDate.getFullYear() + Math.floor((m + d) / 12));
-    calendarDate.setMonth((m + d + 12) % 12);
+    const m = whenMonth.getMonth();
+    whenMonth.setFullYear(whenMonth.getFullYear() + Math.floor((m + d) / 12));
+    whenMonth.setMonth((m + d + 12) % 12);
     renderWhenCalendar();
 };
 
@@ -1029,7 +1038,7 @@ $('when-next').onclick = () => add(1);
 whenDays.onclick = e => {
     const button = e.target.closest('button');
     if (!button) return;
-    date = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), +button.innerText);
+    whenDate = new Date(whenMonth.getFullYear(), whenMonth.getMonth(), +button.innerText);
     setDay();
     toHour();
 };
@@ -1328,10 +1337,11 @@ weightInput.addEventListener('paste', e => {
 const getRange = date => {
     date = startOfDay(date);
 
+    // end — исключающая граница, как у месяца и года
     if (period === WEEK) {
         const start = getMonday(date);
         const end = new Date(start);
-        end.setDate(end.getDate() + 6);
+        end.setDate(end.getDate() + 7);
         return [start, end];
     }
 
@@ -1353,6 +1363,7 @@ const getRange = date => {
 const renderRange = () => {
     if (period === WEEK) {
         const [start, end] = getRange(currentDate);
+        end.setDate(end.getDate() - 1);
         rangeLabel.innerHTML = `<span>${getDateText(start)}</span><span>—</span><span>${getDateText(end)}</span>`;
     } else if (period === MONTH) {
         rangeLabel.innerHTML = S.months[currentDate.getMonth()];
