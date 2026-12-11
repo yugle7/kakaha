@@ -57,7 +57,7 @@ let whenMonth = null;
 let period = WEEK;
 let currentDate = new Date();
 let activePeriod = null;
-let withFails = false;
+let withFails = true;
 let tagEntries = [];
 
 // ==========================================================================
@@ -1566,8 +1566,7 @@ const renderTags = records => {
         }))
         .sort((a, b) => b.count - a.count);
 
-    withFails = tagEntries.some(q => q.fails > 0);
-    withFailsButton.classList.toggle('hidden', !withFails);
+    withFailsButton.classList.toggle('hidden', !tagEntries.some(q => q.fails > 0));
     renderTagList();
 };
 
