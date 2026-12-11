@@ -466,8 +466,7 @@ const addPageMonth = delta => {
     const year = calendarDate.getFullYear();
     const m = (month + 12) % 12;
     const y = year + delta * (month !== m);
-    calendarDate.setFullYear(y);
-    calendarDate.setMonth(m);
+    calendarDate = new Date(y, m, 1);
 };
 
 const getCalendarPage = (delta = 0) => {
