@@ -32,7 +32,7 @@ let records = [];
 let tags = [];
 
 let date = new Date();
-const today = new Date();
+let today = new Date();
 
 let calendarDate = new Date(date);
 let calendarPages = {};
@@ -217,10 +217,10 @@ const getAge = birthdate => {
     const D = Math.floor(birthdate / 1000000);
     const M = Math.floor(birthdate / 10000) % 100;
     const Y = birthdate % 10000;
-    const now = new Date();
-    const m = now.getMonth() + 1 - M;
-    const d = now.getDate() - D;
-    const y = now.getFullYear() - Y;
+    today = new Date();
+    const m = today.getMonth() + 1 - M;
+    const d = today.getDate() - D;
+    const y = today.getFullYear() - Y;
     const age = y - (m < 0 || (m === 0 && d < 0));
     return Math.min(100, Math.max(0, age));
 };
@@ -405,13 +405,16 @@ nav.onclick = e => {
 // 9. КАЛЕНДАРЬ
 // ==========================================================================
 
-const getDefaultRecord = () => ({
-    pooped: getDate(date) === getDate(today) ? new Date() : new Date(date),
-    bristol: 4,
-    volume: 50,
-    color: 'brown',
-    tags: []
-});
+const getDefaultRecord = () => {
+    today = new Date();
+    return {
+        pooped: getDate(date) === getDate(today) ? new Date(today) : new Date(date),
+        bristol: 4,
+        volume: 50,
+        color: 'brown',
+        tags: []
+    };
+};
 
 const getRecord = date => {
     const src = records.filter(({pooped, bristol}) => bristol && getDate(pooped) === date);
@@ -521,7 +524,8 @@ calendar.addEventListener('click', e => {
     }
 
     const day = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), +button.firstElementChild.innerText, 12);
-    if (getDate(day) > getDate(new Date())) return;
+    today = new Date();
+    if (getDate(day) > getDate(today)) return;
 
     if (chosenButton) chosenButton.classList.remove('big');
     chosenButton = button.firstElementChild;
