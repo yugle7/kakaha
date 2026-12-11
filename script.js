@@ -1365,9 +1365,9 @@ const normalizeWeight = value => {
     if (i >= 0)
         value = value.slice(0, i + 1) + value.slice(i + 1).replace(/\./g, '').slice(0, 1);
 
-    value = value.replace(/^0+(?=\d)/, '');
+    value = value.replace(/^0+(?=\d)/, '').replace(/^(\d{3})\d+/, '$1');
 
-    return +value > 999.9 ? '' : value.replace('.', ',');
+    return value.replace('.', ',');
 };
 
 weightInput.addEventListener('input', () => {
