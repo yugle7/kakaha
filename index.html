@@ -379,6 +379,9 @@
                     if (hadController) window.location.reload();
                     hadController = true;
                 });
+                document.addEventListener("visibilitychange", () => {
+                    if (!document.hidden) reg.update().catch(() => {});
+                });
             });
     }
 </script>
