@@ -1,6 +1,6 @@
 const GHPATH = "/kakaha";
 const APP_PREFIX = "kakaha_";
-const VERSION = "1.0.18";
+const VERSION = "1.0.19";
 
 const URLS = [
     `${GHPATH}/`,
