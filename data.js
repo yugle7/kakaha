@@ -58,6 +58,10 @@ const translations = {
 
         removeQuestion: 'Удалить запись?',
         resetQuestion: 'Удалить все записи?',
+        exportData: 'Экспорт данных',
+        importData: 'Импорт данных',
+        importQuestion: 'Заменить все данные данными из файла?',
+        importError: 'Не удалось прочитать файл',
 
         withFails: 'Ничего не вышло',
 
@@ -170,6 +174,10 @@ const translations = {
 
         removeQuestion: 'Remove record?',
         resetQuestion: 'Remove all records?',
+        exportData: 'Export data',
+        importData: 'Import data',
+        importQuestion: 'Replace all data with the data from the file?',
+        importError: 'Could not read the file',
         yes: 'Yes',
         no: 'No',
 

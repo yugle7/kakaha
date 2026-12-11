@@ -153,6 +153,9 @@ const question = $('question');
 const confirmAction = $('confirm');
 const cancelAction = $('cancel');
 const resetButton = $('reset');
+const exportButton = $('export');
+const importButton = $('import');
+const importFile = $('import-file');
 
 // ==========================================================================
 // 4. ЛОКАЛИЗАЦИЯ
@@ -1686,22 +1689,86 @@ modal.onclick = e => {
     if (e.target === modal) modal.hidden = true;
 };
 
-resetButton.onclick = () => {
-    question.innerText = S.resetQuestion;
+let onConfirm = null;
+
+const ask = (text, action) => {
+    question.innerText = text;
+    onConfirm = action;
     modal.hidden = false;
 };
 
 confirmAction.onclick = e => {
     modal.hidden = true;
     e.preventDefault();
-    console.assert(page === pages.person);
+    onConfirm();
+};
 
+resetButton.onclick = () => ask(S.resetQuestion, () => {
     records.length = 0;
     saveRecord();
     calendarPages = {};
     renderChosenRecords();
     renderPageCalendar();
     toCalendarPage();
+});
+
+/* --- Экспорт и импорт --- */
+
+exportButton.onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({records, tags, person})], {type: 'application/json'}));
+    a.download = `kakaha-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href));
+};
+
+const parseBackup = text => {
+    const data = JSON.parse(text);
+    if (!Array.isArray(data.records)) throw new Error();
+
+    const p = data.person || {};
+    return {
+        records: data.records
+            .filter(r => r && !isNaN(new Date(r.pooped)))
+            .map((r, i) => ({
+                created: +r.created || i + 1,
+                pooped: new Date(r.pooped),
+                bristol: Math.min(7, Math.max(0, Math.round(r.bristol) || 0)),
+                color: Object.hasOwn(SCALES, r.color) ? r.color : 'brown',
+                volume: Math.min(99, Math.max(0, Math.round(r.volume) || 0)),
+                tags: Array.isArray(r.tags) ? r.tags.map(normalizeTag).filter(Boolean) : []
+            })),
+        tags: Array.isArray(data.tags) ? [...new Set(data.tags.map(normalizeTag).filter(Boolean))] : [],
+        person: {sex: !!p.sex, weight: +p.weight || DEFAULT_PERSON.weight, birthdate: +p.birthdate || null, age: DEFAULT_PERSON.age}
+    };
+};
+
+importButton.onclick = () => importFile.click();
+
+importFile.onchange = async () => {
+    const file = importFile.files[0];
+    if (!file) return;
+
+    let data;
+    try {
+        data = parseBackup(await file.text());
+    } catch {
+        alert(S.importError);
+        return;
+    } finally {
+        importFile.value = '';
+    }
+
+    ask(S.importQuestion, () => {
+        for (const key of ['records', 'tags', 'person']) localStorage.setItem(key, JSON.stringify(data[key]));
+        loadTags();
+        loadPerson();
+        loadRecords();
+        calendarPages = {};
+        renderChosenRecords();
+        renderPageCalendar();
+        renderPerson();
+    });
 };
 
 // ==========================================================================

@@ -245,10 +245,24 @@
 
     <br/>
 
+    <button id="export" class="left row gap-10 pad-10">
+        <svg class="icon"><use href="sprite.svg#export"></use></svg>
+        <span data-i18n="exportData"></span>
+    </button>
+
+    <button id="import" class="left row gap-10 pad-10">
+        <svg class="icon"><use href="sprite.svg#import"></use></svg>
+        <span data-i18n="importData"></span>
+    </button>
+
+    <input id="import-file" type="file" accept=".json,application/json" hidden>
+
     <button id="reset" class="left row gap-10 pad-10">
         <svg class="icon"><use href="sprite.svg#reset"></use></svg>
         <span data-i18n="reset"></span>
     </button>
+
+    <br>
 
     <div id="person-picker">
         <form id="profile" novalidate autocomplete="off">
