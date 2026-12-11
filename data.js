@@ -36,6 +36,8 @@ const translations = {
         addTag: "Добавить тег",
         previous: "Ранее",
         next: "Далее",
+        approve: "Сохранить",
+        reject: "Закрыть",
         volumeRange: "Объем от 1 до 5",
 
         g: 'гр',
@@ -145,8 +147,10 @@ const translations = {
         selectTime: "Select time",
         bristolScale: "Bristol stool form scale",
         addTag: "Add tag",
-        previousMonth: "Previous month",
-        nextMonth: "Next month",
+        previous: "Previous",
+        next: "Next",
+        approve: "Save",
+        reject: "Close",
         volumeRange: "Volume from 1 to 5",
 
         g: 'g',
@@ -169,7 +173,7 @@ const translations = {
         yes: 'Yes',
         no: 'No',
 
-        withFails: 'Nothing came of me',
+        withFails: 'Nothing came out',
 
         defaultTags: [
             'Pain',
@@ -195,13 +199,13 @@ const translations = {
             green: 'Green',
             red: 'Red'
         },
-        volumes: ['Very few', 'Few', 'Average', 'Many', 'Very many'],
+        volumes: ['Very little', 'Little', 'Average', 'A lot', 'Very much'],
         bristols: [
-            "Nothing came of me",
+            "Nothing came out",
             '1 — individual hard lumps',
             '2 — sausage with lumps',
             '3 — sausage with cracks',
-            '4 — smooth, soft, decorated',
+            '4 — smooth, soft, formed',
             '5 — soft lumps with clear edges',
             '6 — soft, loose pieces',
             '7 — watery, without solid parts'
@@ -219,6 +223,6 @@ const translations = {
         mons: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
         months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
         wds: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-        ms: ['I', 'F', 'M', 'A', 'M', 'I', 'I', 'A', 'C', 'O', 'N', 'D']
+        ms: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
     }
 }

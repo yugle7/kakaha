@@ -189,6 +189,11 @@ const getDate = d => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
 const getTimeText = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const getDateText = d => `${d.getDate()} ${S.mons[d.getMonth()]}`;
 
+const normalizeTag = tag => {
+    const s = String(tag).toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9 ]/g, '').replace(/ +/g, ' ').trim();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
 const startOfDay = d => {
     const x = new Date(d);
     x.setHours(0, 0, 0, 0);
@@ -351,6 +356,7 @@ const loadTags = () => {
 const loadPerson = () => {
     const t = localStorage.getItem('person');
     person = t ? JSON.parse(t) : {...DEFAULT_PERSON};
+    if (person.birthdate) person.age = getAge(person.birthdate);
     setPersonVolume();
 };
 
@@ -427,14 +433,14 @@ const getRecord = date => {
         dst.volume += volume;
     });
 
-    let s = 0;
+    let s = -1;
     for (const [color, scale] of Object.entries(colors)) {
         if (scale > s) {
             dst.color = color;
             s = scale;
         }
     }
-    s = 0;
+    s = -1;
     for (const [bristol, scale] of Object.entries(bristols)) {
         if (scale > s) {
             dst.bristol = +bristol;
@@ -514,11 +520,14 @@ calendar.addEventListener('click', e => {
         return calendar.replaceChildren(getCalendarPage());
     }
 
+    const day = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), +button.firstElementChild.innerText, 12);
+    if (getDate(day) > getDate(new Date())) return;
+
     if (chosenButton) chosenButton.classList.remove('big');
     chosenButton = button.firstElementChild;
     chosenButton.classList.add('big');
 
-    date = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), +chosenButton.innerText, 12);
+    date = day;
 
     if (!renderChosenRecords()) recordLink.click();
 });
@@ -686,6 +695,7 @@ const setColor = icon => {
     record.color = colorIcon.ariaLabel;
     colorLabel.innerText = S.colors[record.color];
 
+    if (!record.bristol) return;
     bristolIcon.style.setProperty('--inner', `var(--inner-${record.color})`);
     bristolIcon.style.setProperty('--outer', `var(--outer-${record.color})`);
 };
@@ -830,7 +840,7 @@ const closeTagEditor = () => {
 
 const applyTagEditor = () => {
     record.tags = [...tagButtons.querySelectorAll('.selected')].map(b => b.innerText);
-    tags = [...tagActions.children].map(el => el.innerText);
+    tags = [...new Set([...tagActions.children].map(el => el.innerText))];
     saveTags();
     tagButtons.innerHTML = getTagButtonsHtml();
     closeTagEditor();
@@ -842,16 +852,15 @@ applyTags.onclick = applyTagEditor;
 
 createTagButton.onclick = e => {
     e.preventDefault();
-    const value = tagInput.value.trim();
-    if (!value) return;
+    const value = normalizeTag(tagInput.value);
+    tagInput.value = '';
+    tagInput.focus();
+
+    if (!value || [...tagActions.children].some(el => el.innerText === value)) return;
 
     const button = document.createElement('BUTTON');
     button.className = 'tap red';
     button.innerText = value;
-
-    tagInput.value = '';
-    tagInput.focus();
-
     tagActions.appendChild(button);
 };
 
@@ -1038,7 +1047,9 @@ $('when-next').onclick = () => add(1);
 whenDays.onclick = e => {
     const button = e.target.closest('button');
     if (!button) return;
-    whenDate = new Date(whenMonth.getFullYear(), whenMonth.getMonth(), +button.innerText);
+    const day = new Date(whenMonth.getFullYear(), whenMonth.getMonth(), +button.innerText);
+    if (getDate(day) > getDate(new Date())) return;
+    whenDate = day;
     setDay();
     toHour();
 };
@@ -1190,37 +1201,66 @@ const setValue = () => {
 
 const rawPosition = p => birthdateInput.value.slice(0, p).replace(/\D/g, '').length;
 
+const removeSelection = () => {
+    const start = rawPosition(birthdateInput.selectionStart);
+    const end = rawPosition(birthdateInput.selectionEnd);
+    birthdate.cursor = start;
+    if (start === end) return false;
+    birthdate.digits = birthdate.digits.slice(0, start) + birthdate.digits.slice(end);
+    return true;
+};
+
+const syncBirthdate = () => {
+    birthdate.digits = birthdateInput.value.replace(/\D/g, '').slice(0, 8);
+    birthdate.cursor = Math.min(rawPosition(birthdateInput.selectionStart), birthdate.digits.length);
+    normalize();
+    setValue();
+};
+
+const BIRTHDATE_INPUT_TYPES = ['insertText', 'insertFromPaste', 'deleteContentBackward', 'deleteContentForward'];
+
 birthdateInput.addEventListener('beforeinput', e => {
+    if (!BIRTHDATE_INPUT_TYPES.includes(e.inputType)) return;
+    e.preventDefault();
+
+    if (removeSelection()) {
+        normalize();
+        if (e.inputType.startsWith('delete')) return setValue();
+    }
+
     if (e.inputType === 'insertText' && e.data === '.') {
-        e.preventDefault();
         if (birthdate.cursor === 1) {
             birthdate.digits = '0' + birthdate.digits;
             birthdate.cursor = 2;
-            setValue();
         } else if (birthdate.cursor === 3) {
             birthdate.digits = birthdate.digits.slice(0, 2) + '0' + birthdate.digits.slice(2);
             birthdate.cursor = 4;
-            setValue();
         }
+        setValue();
         return;
     }
 
     if (e.inputType === 'insertText' || e.inputType === 'insertFromPaste') {
-        e.preventDefault();
         const p = (e.data || '').replace(/\D/g, '');
-        if (!p || birthdate.cursor >= 8) return;
+        if (p && birthdate.cursor < 8) {
+            birthdate.digits = birthdate.digits.slice(0, birthdate.cursor)
+                + p
+                + birthdate.digits.slice(birthdate.cursor);
+            birthdate.cursor += p.length;
+            normalize();
+        }
+        setValue();
+        return;
+    }
 
-        birthdate.digits = birthdate.digits.slice(0, birthdate.cursor)
-            + p
-            + birthdate.digits.slice(birthdate.cursor);
-        birthdate.cursor += p.length;
+    if (e.inputType === 'deleteContentForward') {
+        birthdate.digits = birthdate.digits.slice(0, birthdate.cursor);
         normalize();
         setValue();
         return;
     }
 
     if (e.inputType === 'deleteContentBackward') {
-        e.preventDefault();
         if (!birthdate.cursor) return;
 
         if (birthdate.cursor === 8 && birthdate.digits.length === 8) {
@@ -1239,6 +1279,12 @@ birthdateInput.addEventListener('beforeinput', e => {
         setValue();
     }
 });
+
+birthdateInput.addEventListener('input', e => {
+    if (!e.isComposing) syncBirthdate();
+});
+
+birthdateInput.addEventListener('compositionend', syncBirthdate);
 
 birthdateInput.addEventListener('click', () => {
     birthdate.cursor = rawPosition(birthdateInput.selectionStart);

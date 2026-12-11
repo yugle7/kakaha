@@ -349,6 +349,8 @@
 
 <script>
     if (navigator.serviceWorker) {
+        let hadController = !!navigator.serviceWorker.controller;
+
         navigator.serviceWorker
             .register("/kakaha/sw.js", {
                 scope: "/kakaha/",
@@ -359,10 +361,10 @@
                 if (reg.waiting) {
                     reg.waiting.postMessage("skipWaiting");
                 }
-                navigator.serviceWorker.addEventListener(
-                    "controllerchange",
-                    () => window.location.reload()
-                );
+                navigator.serviceWorker.addEventListener("controllerchange", () => {
+                    if (hadController) window.location.reload();
+                    hadController = true;
+                });
             });
     }
 </script>
